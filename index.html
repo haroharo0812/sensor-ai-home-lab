@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>センサーAI実験ラボ 調査・構築提案書（空調メンテナンス業向け・個人実験編）</title>
+<style>
+  :root{
+    --ink:#1f2937; --sub:#4b5563; --line:#d1d5db; --bg:#f7f8fa; --card:#ffffff;
+    --accent:#0e7490; --accent-l:#e0f2f7; --navy:#1e3a5f;
+    --ok:#166534; --ok-bg:#dcfce7; --mid:#92400e; --mid-bg:#fef3c7;
+    --ng:#6b7280; --ng-bg:#e5e7eb; --fix:#b91c1c; --fix-bg:#fee2e2;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:"Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif; color:var(--ink); background:var(--bg); line-height:1.75; font-size:15px;}
+  header{background:linear-gradient(135deg,#0f2a43 0%,#0e7490 100%); color:#fff; padding:36px 24px 28px;}
+  header h1{margin:0 0 8px; font-size:26px; letter-spacing:.02em;}
+  header .lead{opacity:.92; font-size:14px; max-width:960px;}
+  header .meta{margin-top:12px; font-size:12.5px; opacity:.85;}
+  main{max-width:1080px; margin:0 auto; padding:24px 20px 80px;}
+  section{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:26px 28px; margin:22px 0;}
+  h2{font-size:20px; color:var(--navy); border-left:6px solid var(--accent); padding-left:12px; margin:6px 0 16px;}
+  h3{font-size:16.5px; color:var(--accent); margin:26px 0 8px; border-bottom:1px dashed var(--line); padding-bottom:4px;}
+  h4{font-size:15px; margin:18px 0 6px; color:var(--navy);}
+  p{margin:8px 0;}
+  ul,ol{margin:8px 0; padding-left:24px;}
+  li{margin:4px 0;}
+  a{color:var(--accent); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  table{border-collapse:collapse; width:100%; margin:12px 0; font-size:13.5px; background:#fff;}
+  th,td{border:1px solid var(--line); padding:7px 10px; vertical-align:top; text-align:left;}
+  th{background:var(--accent-l); color:var(--navy); font-weight:600; white-space:nowrap;}
+  .tw{overflow-x:auto;}
+  .num{text-align:right; white-space:nowrap;}
+  .badge{display:inline-block; font-size:11px; font-weight:600; border-radius:4px; padding:1px 7px; margin-left:4px; white-space:nowrap; vertical-align:middle;}
+  .b-ok{color:var(--ok); background:var(--ok-bg);}
+  .b-mid{color:var(--mid); background:var(--mid-bg);}
+  .b-ng{color:var(--ng); background:var(--ng-bg);}
+  .b-fix{color:var(--fix); background:var(--fix-bg);}
+  .note{background:#f0f9ff; border-left:4px solid var(--accent); padding:10px 14px; border-radius:0 6px 6px 0; margin:12px 0; font-size:13.5px;}
+  .warn{background:#fff7ed; border-left:4px solid #ea580c; padding:10px 14px; border-radius:0 6px 6px 0; margin:12px 0; font-size:13.5px;}
+  .danger{background:var(--fix-bg); border-left:4px solid var(--fix); padding:10px 14px; border-radius:0 6px 6px 0; margin:12px 0; font-size:13.5px;}
+  .kpi-row{display:flex; flex-wrap:wrap; gap:12px; margin:14px 0;}
+  .kpi{flex:1 1 200px; background:var(--accent-l); border:1px solid #b6dfe9; border-radius:8px; padding:12px 14px;}
+  .kpi .v{font-size:21px; font-weight:700; color:var(--navy);}
+  .kpi .k{font-size:12px; color:var(--sub); margin-top:2px;}
+  pre{background:#0f172a; color:#e2e8f0; border-radius:8px; padding:14px 16px; overflow-x:auto; font-size:12.5px; line-height:1.6;}
+  code{font-family:Consolas,"Courier New",monospace;}
+  p code, li code, td code{background:#eef2f7; color:#0f2a43; padding:1px 5px; border-radius:4px; font-size:12.5px;}
+  .toc{columns:2; column-gap:32px; font-size:14px;}
+  .toc li{break-inside:avoid;}
+  .phase{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0;}
+  .phase .pcard{flex:1 1 220px; border:1px solid var(--line); border-radius:8px; padding:12px 14px; background:#fff;}
+  .phase .pcard .ph{font-weight:700; color:var(--accent); font-size:13px;}
+  .phase .pcard .pt{font-weight:700; margin:2px 0 6px;}
+  .phase .pcard .pc{font-size:12.5px; color:var(--sub);}
+  .phase .pcard .py{font-size:15px; font-weight:700; color:var(--navy); margin-top:6px;}
+  footer{max-width:1080px; margin:0 auto; padding:0 20px 40px; color:var(--sub); font-size:12.5px;}
+  .small{font-size:12.5px; color:var(--sub);}
+  @media (max-width:760px){ .toc{columns:1;} section{padding:18px 16px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>センサーAI実験ラボ 調査・構築提案書</h1>
+  <div class="lead">空調メンテナンス業に役立つ「センサー×AI」を、個人が自宅で最小コストで実験するための調査報告と構築提案。国内外の空調メーカー・保守事例・技術手法・部材実売価格を広範に調査し、検証のうえで実購入型番・参考価格・構築手順まで落とし込んだ。</div>
+  <div class="meta">作成日: 2026-08-28 ｜ 調査方法: マルチエージェントWeb調査（10方面・Web調査441回）＋敵対的検証（28クレーム検証: 27件confirmed / 1件refuted→訂正済み）｜ 価格はすべて2026-08-28閲覧時点の参考価格（税込）。バッジ: <span class="badge b-ok">実ページ確認</span> <span class="badge b-mid">検索結果ベース</span> <span class="badge b-ng">未確認・推定</span> <span class="badge b-fix">訂正</span></div>
+</header>
+<main>
+
+<section id="summary">
+<h2>0. 結論サマリー</h2>
+<p><b>結論: 「ラズパイを買う」から始めない。手持ちPCを中枢に、M5Stack/ESP32系の小型ノードを機器に貼る構成なら、初期費用 約1万円・月額0円で、商用の空調予知保全サービスと同じ構造の実験ラボが組める。</b></p>
+<ol>
+  <li><b>ビジネス価値は裏取り済み。</b>ダイキンは1993年から遠隔監視「エアネット」を運用し、<b>故障の70%は遠隔データで予知可能・年4回点検との併用で約80%を未然防止</b>と公表している（JEITA講演資料・一次資料確認済み）。2025年には正常データ学習の回帰モデル＋ルールベースの「ハイブリッドAI故障診断」を実運用開始。海外もCarrier・Trane・Johnson Controls等が予知保全を中核事業化し、米Fluke調査では<b>予知保全の採用率が1年で9%→18%に倍増</b>。つまり本ラボの実験テーマは、業界がいままさに商用化している技術の縮小再現になる。</li>
+  <li><b>2026年8月時点の重要な市況: Raspberry Piは高騰中。</b>メモリ（LPDDR4）の世界的高騰でRaspberry Pi財団は2025年12月・2026年2月・2026年4月と3回値上げし、Pi 5 8GBは約3.5万円（発売時1.5万円の2倍超）。一方、<b>Pico 2 W（1,375円）とM5Stack系（1,793円〜）は据え置きで在庫潤沢</b>。よって「センサーノードはESP32系、AI処理と可視化は手持ちのWindows PC」が現時点の最小コスト解。ラズパイはフェーズ3で常時稼働サーバー化したくなったときに検討すれば足りる。</li>
+  <li><b>買う前に始められる。</b>日立公開のMIMIIデータセット（ファンの正常音・異常音）とDCASEベースライン（公式GitHub）を使えば、<b>費用0円・今日から</b>PC上で「ファン異常音検知AI」を動かして手法を確立できる。並行してスマホで自宅エアコン室外機の正常音収集を開始し、部材が届いたらセンサー常時計測に移行する。</li>
+</ol>
+
+<h3>推奨フェーズ構成と費用</h3>
+<div class="phase">
+  <div class="pcard"><div class="ph">フェーズ0（今日から）</div><div class="pt">PCだけで異常音検知AI</div><div class="pc">MIMII fanデータ＋オートエンコーダで手法確立。スマホで室外機の正常音収集開始。</div><div class="py">0円</div></div>
+  <div class="pcard"><div class="ph">フェーズ1（初回購入）</div><div class="pt">振動・音・温度差の常時計測</div><div class="pc">M5StickS3（マイク＋6軸IMU一体）＋Pico 2 W＋DS18B20×4＋SHT31で室外機・室内機の2ノード構成。</div><div class="py">約9,000〜10,000円</div></div>
+  <div class="pcard"><div class="ph">フェーズ2（+2〜4週）</div><div class="pt">電流計測とデータ基盤</div><div class="pc">CTクランプ＋ADS1115で電流波形。PCにDockerでMQTT＋InfluxDB＋Grafana（全部無料）。</div><div class="py">＋約4,000〜6,000円</div></div>
+  <div class="pcard"><div class="ph">フェーズ3（任意拡張）</div><div class="pt">熱画像・カメラ・AIレポート</div><div class="pc">AMG8833熱画像、カメラでフィルター汚れ判定、Claude APIで日次診断レポート（月200円前後）。</div><div class="py">品目ごとに選択</div></div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="v">約1万円</div><div class="k">フェーズ1の初期費用（送料別）。商用サービスDK-CONNECTの初期39万円＋月3,000円と対比できる</div></div>
+  <div class="kpi"><div class="v">月額0円</div><div class="k">収集・蓄積・可視化・異常検知はローカル完結。有料化の分岐点はClaude APIレポート（月160〜320円）のみ</div></div>
+  <div class="kpi"><div class="v">70% / 80%</div><div class="k">ダイキン公表: 遠隔予知可能な故障の割合 / 遠隔監視＋年4回点検での未然防止率</div></div>
+  <div class="kpi"><div class="v">9%→18%</div><div class="k">米Fluke調査(2026年5月): 予知保全の採用率が1年で倍増。まだ先行者領域</div></div>
+</div>
+
+<div class="note"><b>この提案書の性格:</b> 会社への提案書ではなく、個人の実験ラボ立ち上げ手順書。ただし各実験テーマは商用サービスの縮小再現になるよう選定してあり（8章の対応表）、実験結果はそのまま将来の社内提案の一次データになる。価格・事実の未確認事項は11章にまとめて明示した。</div>
+</section>
+
+<section id="toc">
+<h2>目次</h2>
+<ol class="toc">
+  <li><a href="#summary">結論サマリー</a></li>
+  <li><a href="#daikin">調査編A: ダイキンの取り組み（最重要ベンチマーク）</a></li>
+  <li><a href="#jp">調査編B: 国内メーカー・サブコン・法制度</a></li>
+  <li><a href="#global">調査編C: 海外メーカー・スタートアップ・市場動向</a></li>
+  <li><a href="#tech">調査編D: 技術手法・公開データセット・DIY事例</a></li>
+  <li><a href="#plan">提案編: ラボ構成と購入リスト（型番・参考価格）</a></li>
+  <li><a href="#build">構築手順（フェーズ0〜3）</a></li>
+  <li><a href="#value">実験テーマ×ビジネス価値の対応表</a></li>
+  <li><a href="#safety">安全・法令・運用ルール（必読）</a></li>
+  <li><a href="#roadmap">季節性を考慮したロードマップ</a></li>
+  <li><a href="#unverified">未確認事項・訂正一覧</a></li>
+  <li><a href="#sources">主要出典</a></li>
+</ol>
+</section>
+
+<section id="daikin">
+<h2>1. 調査編A: ダイキンの取り組み（最重要ベンチマーク）</h2>
+<p>ダイキンは「センサーデータで空調の故障を予知する」ビジネスを30年以上運用しており、本ラボが再現を目指す構造のほぼ全てが公開情報から読み取れる。以下は一次資料（プレスリリース・技術記事・JEITA講演資料）で裏取りした内容。</p>
+
+<h3>1-1. エアネットサービスシステム（1993年〜）: 遠隔監視×故障予知の原点 <span class="badge b-ok">一次資料確認</span></h3>
+<ul>
+  <li>1993年にビル用マルチ対象の遠隔監視サービスを開始。機器近傍のローカルコントローラが運転データを収集し、当初はアナログ電話回線で<b>1日1回</b>監視センターへ送信、故障兆候があれば即時通報しエンジニアが2時間以内に緊急出動する構成（<a href="https://home.jeita.or.jp/page_file/20200625153457_SqWculLjgK.pdf" target="_blank" rel="noopener">JEITA 2019講演資料・ダイキン空調生産本部</a>）。</li>
+  <li>取得データは<b>100項目以上</b>: 温度系（室内温度・外気温度・設定温度・吸込温度）、機器状態（圧縮機・ファン・弁・累積運転時間）、運転電流、電力消費パターン等（<a href="http://smartiot-forum.nict.go.jp/iot-val-team/iot-case/case-daikin/" target="_blank" rel="noopener">NICTスマートIoT推進フォーラム事例</a>）。</li>
+  <li><b>故障の内訳（JEITA資料の円グラフ）: 70%は遠隔データで予知可能、10%は現地点検が必要（異音・振動・外観）、20%は突発故障。</b>遠隔監視＋年4回の現地点検で約80%を未然防止と公表。</li>
+  <li>監視対象部位: 室内機=ドレン系の水漏れ、室外機=送風ファン異常・圧縮機不具合・配管接続部の冷媒漏れ、共通=サーミスタ劣化・基板/伝送系異常（<a href="https://www.daikincc.com/fcs/service/airnet-sp/feature/" target="_blank" rel="noopener">エアネット故障予知ページ</a>）。</li>
+</ul>
+<div class="note"><b>ラボへの示唆:</b> 「機器近傍で収集→定期送信→センター側で診断」はPC＋ESP32ノードでそのまま縮小再現できる。1日1回のバッチ送信でも商用サービスが成立していた事実は、常時ストリーミング不要＝構成を簡素化してよい根拠。故障の「10%＝現地の五感が要る領域（異音・振動・外観）」にマイク・振動センサー・カメラを足す実験は、<b>まだ商用でも遠隔化しきれていない領域</b>を突くことになる。</div>
+
+<h3>1-2. AI故障診断の進化: 異常前30分解析（2022）→ ハイブリッドAI（2025） <span class="badge b-ok">一次資料確認</span></h3>
+<ul>
+  <li><b>2022年刷新版エアネット</b>（2022-09-26発表、VRV X/A対象）: AI故障診断=異常停止前<b>30分</b>の運転データを解析し不具合部品を特定、交換部品を持参可能に。遠隔復旧、温度センサー異常時の遠隔応急運転、シーズン前遠隔点検、室内機水漏れ・電子部品劣化の予兆検知を追加（<a href="https://www.daikin.co.jp/press/2022/20220926" target="_blank" rel="noopener">プレスリリース</a>）。</li>
+  <li><b>ハイブリッドAI故障診断</b>（2025年2月リリース、<a href="https://www.daikin.co.jp/tic/topics/feature/2026/20260126" target="_blank" rel="noopener">技術記事2026-01-26</a>）: <b>正常運転データを教師とする回帰モデル</b>で各センサー値の予測値を算出し、実測との乖離度を計算。乖離度のバランスから冷媒制御のドメイン知識に基づく<b>ルールベースで故障原因を判定</b>（ガス欠・サーミスタ・圧縮機・電動弁）。「正常データは膨大だが異常データは少ない」ため分類モデルを採らなかったと明言。VRVで運用中、スカイエア・家庭用へ展開予定。</li>
+  <li>JDSCとの共同開発AI（2022年発表）では、機器の運転データに<b>サポートへの入電情報（市場対応情報）を突合</b>して不具合監視・予兆検出の精度を高めている（<a href="https://www.daikin.co.jp/press/2022/20220301_2" target="_blank" rel="noopener">プレスリリース</a>）。</li>
+</ul>
+<div class="note"><b>ラボへの示唆（本提案の中核）:</b> ハイブリッドAIの設計思想=「正常データだけで回帰モデルを作り、乖離＋簡単なルールで原因を切り分ける」は、<b>異常データが手に入らない個人環境の制約と完全に一致</b>する。本ラボの本命実験（7章 Step5）はこの構造をそのまま踏襲する。「入電情報×運転データ」の突合は、サポート統括の経歴と直結する視点。</div>
+
+<h3>1-3. 商品ラインナップと価格感（会社提案時の対抗馬コスト） <span class="badge b-ok">一次資料確認</span></h3>
+<div class="tw"><table>
+  <tr><th>サービス</th><th>方式</th><th>価格（公表分）</th><th>要点</th></tr>
+  <tr><td>エアネット</td><td>専用線・遠隔監視＋予知</td><td>非公表（見積り制）</td><td>利用ユーザー約11万件（電波新聞2022年報道）</td></tr>
+  <tr><td>DK-CONNECT</td><td>クラウド空調管理</td><td>edge端末 39万円（税別）＋月額3,000円（税別）〜</td><td>デマンド制御・AI省エネ・冷媒漏えい通知・運転データ出力（<a href="https://www.daikin.co.jp/press/2021/20210519" target="_blank" rel="noopener">2021年発表</a>）</td></tr>
+  <tr><td>アシスネット</td><td>LPWA・低コスト監視</td><td>年7,200円/台（3年契約・<b>工事費/通信費込み</b>・税別）<span class="badge b-fix">訂正済</span></td><td>フロン法点検管理・異常メール通知・圧縮機運転時間ランキング。冷媒漏えい常時監視は月300円/台のオプション</td></tr>
+  <tr><td>Kireiウォッチ</td><td>定点カメラ＋画像解析</td><td>非公表</td><td>ドレンパン汚れを画像解析し清掃時期を通知（2019年〜）</td></tr>
+  <tr><td>SiteLine（米Daikin Applied）</td><td>クラウドビル管理</td><td>非公表</td><td>単体機器に「数百のデータポイント」、予防的アラート</td></tr>
+</table></div>
+<p class="small">※アシスネットの価格は当初調査で「工事費・通信費<b>別</b>」としていたが、検証エージェントが<a href="https://www.daikin.co.jp/press/2018/20180926" target="_blank" rel="noopener">一次資料</a>で「工事費・通信費<b>込み</b>」であることを確認し訂正した（11章参照）。</p>
+
+<h3>1-4. 冷媒漏えい検知: 直接測らず「状態値からの間接推定」が本流 <span class="badge b-ok">一次資料確認</span></h3>
+<ul>
+  <li>2022年8月のフロン排出抑制法運用改正で、<b>冷媒の圧力・温度など状態値を1日1回以上計測する常時監視システム</b>が3ヶ月毎の簡易点検（目視）の代替と位置づけられ、ダイキンは即座に対応サービスを開始（<a href="https://www.daikin.co.jp/press/2022/20220829" target="_blank" rel="noopener">プレスリリース</a>）。つまり商用の冷媒漏えい検知はガスセンサーでなく<b>圧力・温度からの間接推定</b>。</li>
+  <li>直接検知はレーザー吸収分光（ダイキン×東京ガスES×理研の世界初R32遠隔検知器、2023年発表）のような専用ハード領域で、個人再現は非現実的（<a href="https://built.itmedia.co.jp/bt/articles/2312/06/news087.html" target="_blank" rel="noopener">報道</a>）。</li>
+</ul>
+<div class="note"><b>ラボへの示唆:</b> 個人ラボも同じ間接方式が正解。配管表面温度（DS18B20）と吹出-吸込温度差から過熱度・能力低下の「代理指標」を常時監視する。ガスセンサー（Figaro TGS2630）は国内個人入手が困難で検知下限も1,000ppmと高く（4章）、優先度を下げてよい。</div>
+</section>
+
+<section id="jp">
+<h2>2. 調査編B: 国内メーカー・サブコン・法制度</h2>
+<h3>2-1. 主要メーカーは全社「同じ構造」の遠隔監視を商用化済み <span class="badge b-ok">主要項目は一次資料確認</span></h3>
+<p>ダイキン以外の国内主要メーカーも、「運転データ（冷媒温度・圧力・電流等）をクラウドへ送信→正常時データとの比較で予兆検知→冷媒漏えいを自動診断→メール通知」という共通アーキテクチャで横並びしている。</p>
+<div class="tw"><table>
+  <tr><th>社名</th><th>サービス</th><th>特徴</th></tr>
+  <tr><td>三菱電機</td><td><a href="https://www.mitsubishielectric.co.jp/ldg/ja/air/guide/solution/melcool/index.html" target="_blank" rel="noopener">MELく〜るLINK</a> / AE-200J</td><td>冷媒漏えいを<b>毎日</b>自動診断、故障前の「異常プレ通知」。中央監視コントローラAE-200Jは冷媒量点検サポート内蔵</td></tr>
+  <tr><td>三菱電機ビルソリューションズ</td><td><a href="https://www.mebs.co.jp/refri-aircon-ventilation/maintenance/multiairconmaintenance.html" target="_blank" rel="noopener">く〜るリモートメンテナンス</a></td><td>「故障」の一段手前の<b>「変調」（いつもと違う）を監視</b>する2段階設計。他社製品の監視にも対応</td></tr>
+  <tr><td>日立</td><td><a href="https://www.hitachi-gls.co.jp/products/exiida/monitoring/" target="_blank" rel="noopener">exiida遠隔監視・予兆診断</a></td><td>機械学習で過去の正常運転データと比較分析。2022年から月額定額の保全サービス化。後付け通信ユニットあり</td></tr>
+  <tr><td>パナソニック</td><td><a href="https://news.panasonic.com/jp/press/jn230308-2" target="_blank" rel="noopener">HVAC CLOUD / datanavi</a></td><td>AI省エネ制御で物販店舗の夏季検証<b>約20%省エネ</b>（一次資料確認）。冷媒漏えい検知で簡易点検代替（2023年〜）</td></tr>
+  <tr><td>日本キヤリア（旧東芝キヤリア）</td><td><a href="https://www.toshiba-carrier.co.jp/news/press/250423/" target="_blank" rel="noopener">Abound HVAC Performance</a></td><td>2024年5月に社名変更（Carrier傘下）。2025年1月にBluEdge Command Center開設、冷媒漏えい検知は業界ガイドライン<b>JRA GL-17準拠</b></td></tr>
+  <tr><td>三菱重工サーマルシステムズ</td><td><a href="https://www.mhi-mth.co.jp/business/air-conditioner-for-business/air-conditioner-management-system/m-access/" target="_blank" rel="noopener">M-ACCESS</a></td><td>他社製空調機も接続可（ただし他社機は異常通知のみ）→<b>メーカー非依存の後付け計測に価値がある</b>ことの裏返し</td></tr>
+</table></div>
+<p class="small">富士通ゼネラルは家庭用「つながるノクリア」AI・IoTが中心で、業務用の予知保全サービスは今回確認できなかった。各サービスの価格はいずれも個別見積りで非公表。</p>
+
+<h3>2-2. サブコン・ビルメンは「運用最適化」と「現地に行かない化」で先行</h3>
+<ul>
+  <li><b>新菱冷熱</b>: 熱源AI制御でCO2排出11%削減の実証、2026年に負荷予測×最適運転計画×自動運転の「S-pAilot」発表（<a href="https://www.shinryo.com/news/20260331.html" target="_blank" rel="noopener">プレスリリース</a>）。</li>
+  <li><b>高砂熱学</b>: スマート監視制御GDoc BA、診断→省エネチューニング→リニューアルのワンストップ提供。収益源は「診断→チューニング」。</li>
+  <li><b>イオンディライト</b>: 遠隔監視センターによる施設の無人管理化（2021年〜）。ビルメンの価値指標は<b>「現地に行かない回数」</b>。</li>
+</ul>
+
+<h3>2-3. 法制度が遠隔監視を後押ししている（業務価値の構造的根拠） <span class="badge b-ok">一次資料確認</span></h3>
+<ul>
+  <li><b>フロン排出抑制法 2022年8月運用改正:</b> 「冷媒系統ごとの圧力、温度その他の状態値を<b>1日1回以上計測</b>する常時監視システム」があれば、3ヶ月毎の簡易点検（現地目視）を代替できる（<a href="https://www.meti.go.jp/shingikai/sankoshin/seizo_sangyo/kagaku_busshitsu/flon_taisaku/pdf/017_07_00.pdf" target="_blank" rel="noopener">経産省審議会資料</a>）。点検工数削減と法令対応が直結し、各社サービスの主要訴求点になっている。</li>
+  <li><b>グリーン購入法 2026年2月改正（閣議決定）:</b> 業務用エアコンの調達判断基準に「常時監視システム」使用が追加され、国等の機関の調達で遠隔監視が標準化へ。</li>
+  <li><b>RaMS（電子点検記録簿）:</b> JRECO運営・日設連推進の電子システムで、法定の点検・整備記録簿と行程管理票を電子化。センサーデータから点検記録を自動起票する構想の接続先になる（<a href="https://www.jarac.or.jp/freon/07_rams" target="_blank" rel="noopener">日設連</a>）。</li>
+</ul>
+<div class="note"><b>ラボへの示唆:</b> 法定基準は「1日1回以上の計測」。個人ラボの1分間隔ロギングはその1,440倍の粒度であり、「家庭の実験環境でも法定基準を大幅に上回る監視が数千円で組める」という比較は、将来の社内説明で分かりやすい訴求になる。なお<b>家庭用ルームエアコンはフロン排出抑制法の第一種特定製品の対象外</b>（9章参照）なので、自宅実験に同法の点検義務はない。</div>
+</section>
+<section id="global">
+<h2>3. 調査編C: 海外メーカー・スタートアップ・市場動向</h2>
+<h3>3-1. 欧米大手はAI予知保全を中核事業化（2024〜2026年に買収が集中） <span class="badge b-ok">主要項目は一次資料確認</span></h3>
+<div class="tw"><table>
+  <tr><th>企業</th><th>取り組み</th><th>公表数値・要点</th></tr>
+  <tr><td>Carrier</td><td>Abound Predictive Insights（2022年発表）＋BluEdge。振動診断AIの<b>Augury</b>と提携。<b>2026年7月にワイヤレスセンサーBASの75Fを買収</b></td><td>発表資料で米エネルギー省(DOE)の数値を引用: <b>予知保全は設備故障を70〜75%削減、保守コスト25〜30%削減、ダウンタイム35〜45%削減</b>（<a href="https://hvacinsider.com/carrier-launches-abound-predictive-insights-to-reduce-downtime-and-extend-life-of-building-equipment/" target="_blank" rel="noopener">発表記事・原文確認</a>。DOE一次資料は未確認）</td></tr>
+  <tr><td>Trane</td><td><b>BrainBox AI（自律型HVAC制御）を2025年1月に買収完了</b>。2026年5月モントリオールにGlobal AIラボ開設（agentic AIを明言）</td><td>BrainBox AI公表値: エネルギー最大25%削減・GHG最大40%削減（ベンダー公表値）。生成AIビル運用アシスタント「ARIA」をAmazon Bedrock上に構築（<a href="https://investors.tranetechnologies.com/news-and-events/news-releases/news-release-details/2025/Trane-Technologies-Completes-Acquisition-of-BrainBox-AI/default.aspx" target="_blank" rel="noopener">買収完了リリース</a>）</td></tr>
+  <tr><td>Johnson Controls</td><td>OpenBlue Connected Chillers</td><td>チラー1台あたり<b>200超のデータポイント</b>を収集し、BASでは見えない性能問題を検出。24時間遠隔監視</td></tr>
+  <tr><td>Honeywell</td><td>Forge（Microsoft提携）</td><td>豪Crown Towersでリアクティブな作業指示を<b>90%削減</b>と公表（2020年共同発表・原文確認）</td></tr>
+  <tr><td>LG / Samsung / Midea / Gree</td><td>BECON cloud / b.IoT / iBUILDING / GREE+</td><td>アジア勢は制御・省エネ寄り。Mideaは保守員向け予知保全アプリiEasyCareを展示（AHR Expo 2026）</td></tr>
+</table></div>
+
+<h3>3-2. 後付けセンサー型ビジネスの類型（個人ラボの直接の手本）</h3>
+<p>スタートアップ・専業ベンダーを整理すると、既設設備に後付けする予知保全は3類型に分かれる。<b>いずれも個人ラボで縮小再現できる。</b></p>
+<div class="tw"><table>
+  <tr><th>類型</th><th>代表</th><th>センサー構成</th><th>価格感</th><th>ラボでの縮小再現</th></tr>
+  <tr><td>①振動×AI診断型</td><td>Augury（Carrier BluEdgeに組込み）、村田製作所、オムロンK6CM</td><td><b>3軸振動＋温度＋磁束</b>のセンサーフュージョン（Augury Halo）。村田は最大20kHz対応SMD振動センサーを2026年量産開始</td><td>第三者推定でセンサー$500-1,200＋月額$50-150/台（Augury、非公式）。オムロンK6CM絶縁抵抗タイプはマルツ掲載269,766円</td><td>加速度センサー（数百円）＋温度＋CT電流で3モーダル計測を約3千円で模倣</td></tr>
+  <tr><td>②無線レトロフィット型</td><td>75F（Carrierが買収）、Sensgreen、Nube iO（富士通ゼネラル豪州と提携）、Monnit、Disruptive Technologies</td><td>電池駆動の無線センサー網を配線工事なしで既設ビルに後付け</td><td>Monnitは価格公開: 3軸振動計$358〜。Disruptive Technologiesはセンサー10個キット$999</td><td>電池＋Wi-Fi/BLEの無配線ノード構成を選ぶこと自体が「現場に持ち込める」形</td></tr>
+  <tr><td>③電流波形型</td><td>Verdigris、Resideo Pro-IQ、Copeland <b>Sensi Predict</b></td><td>分電盤・機器の電流波形を高速サンプリング（Verdigrisは8kHz/回路）し波形シグネチャで故障予兆検知</td><td>Sensi Predict: 既設住宅エアコンに<b>10センサー後付け・毎運転32点検査</b>・月額$2.09/台</td><td>CTクランプ＋ADC（約2,500円）で起動波形・負荷パターンの異常検知</td></tr>
+</table></div>
+<div class="note"><b>特にCopeland Sensi Predict（旧Emerson）は本ラボ構想と完全同型:</b> 「非通信の既設住宅エアコンに温度・電流系センサーを後付けし、毎運転チェック→月次性能レポートを住宅所有者とコントラクター双方に送る」。コントラクターにとっては顧客囲い込みとコールバック削減の商材（<a href="https://sensi.copeland.com/en-us/products/sensi-predict" target="_blank" rel="noopener">製品ページ</a>。日本での提供有無は未確認）。米Genz-Ryan社は電気波形監視のPro-IQを導入し「数百ドルの修理が完全故障で数千ドルになる前に捕まえる」と説明している。</div>
+
+<h3>3-3. 日本のスタートアップ・実例（個人→会社展開の中間形）</h3>
+<ul>
+  <li><b>ソラコム事例・名光機器:</b> 愛知の冷熱機器専門商社が、Groveセンサーキット＋SORACOMで納品先の冷凍冷蔵・空調設備の遠隔監視サービスを<b>自前構築して商品化</b>。「顧客からの連絡を待たずメンテに出向ける」体制を実現（<a href="https://iot-usecase.com/meiko/" target="_blank" rel="noopener">事例記事</a>）。<b>空調・冷熱を扱う中小企業が安価センサーで監視サービスを作った国内実例で、本ラボ構想の縮図そのもの。</b></li>
+  <li><b>LiLz Gauge:</b> 電池3年のLTEカメラでアナログメーターをAI読取し巡回点検をリモート化。空調・冷凍の現場は圧力計・温度計だらけで親和性が高い（料金非公開）。</li>
+  <li><b>MODE BizStack:</b> 現場センサーデータにチャットで質問できるAIエージェント。2026年4月に閾値に依存しない異常検知「BizStack Insight」発表。<b>「センサーデータ×Copilot/AIエージェント」はユーザーの既存スキルと直結する領域。</b></li>
+  <li><b>スカイディスク:</b> スマホで機械音を録りAIが異音検査（トヨタ自動車九州のレクサス検査ラインに国内初導入）。ただし現在の主力は生産スケジューラに移行しており、異音検査の現行提供形態は未確認。</li>
+</ul>
+
+<h3>3-4. 市場の現在地（提案の「今やる理由」）</h3>
+<ul>
+  <li>Fluke調査（2026年5月発表）: <b>予知保全の採用率は1年で9%→18%に倍増</b>、予防保全は55%→45%に低下。新技術採用の障害の<b>約78%はスキル関連（人材・専門性不足）</b>（<a href="https://www.globenewswire.com/news-release/2026/05/07/3289812/0/en/Fluke-Survey-Finds-Predictive-Maintenance-Adoption-Doubles-as-Manufacturers-Boost-Digital-Investment.html" target="_blank" rel="noopener">発表</a>）。</li>
+  <li>採用率18%＝まだ先行者領域であり、最大の障壁がスキルなら、<b>実験でスキルを先に作ること自体が投資</b>になる——というのが個人ラボの位置づけ。</li>
+</ul>
+</section>
+
+<section id="tech">
+<h2>4. 調査編D: 技術手法・公開データセット・DIY事例</h2>
+<h3>4-1. 異常音検知: 公開データセットで「買う前に」始められる <span class="badge b-ok">入手先確認済</span></h3>
+<div class="tw"><table>
+  <tr><th>データセット</th><th>内容</th><th>入手先</th></tr>
+  <tr><td><b>MIMII</b>（日立）</td><td>産業機械の正常/異常音。<b>fan</b>/pump/valve/slide railの4機種、16kHz・10秒、工場ノイズをSNR -6/0/+6dBでミックス。fanサブセット圧縮10GB</td><td><a href="https://zenodo.org/record/3384388" target="_blank" rel="noopener">Zenodo 3384388</a>＋<a href="https://github.com/MIMII-hitachi/mimii_baseline/" target="_blank" rel="noopener">公式ベースライン(GitHub)</a></td></tr>
+  <tr><td><b>ToyADMOS2</b>（NTT）</td><td>ミニチュア機械の動作音。<b>損傷の深さを段階制御</b>した設計が疑似異常実験の手本になる</td><td><a href="https://github.com/nttcslab/ToyADMOS2-dataset" target="_blank" rel="noopener">GitHub/Zenodo</a></td></tr>
+  <tr><td><b>DCASE Task 2</b>（2020〜2026）</td><td>正常音のみで学習する教師なし異常音検知の国際コンペ。2026年版もfan収録（CC BY-NC-SA 4.0、4.8GB）。2026年テーマは「機械近傍＋遠方の2マイクで環境雑音を分離」＝<b>生活音だらけのベランダで室外機を録る状況と同型</b></td><td><a href="https://zenodo.org/records/19336329" target="_blank" rel="noopener">Zenodo（2026開発データ）</a>＋<a href="https://github.com/nttcslab/dcase2023_task2_baseline_ae" target="_blank" rel="noopener">公式ベースラインAE</a></td></tr>
+</table></div>
+<ul>
+  <li><b>定石の手法:</b> log-melスペクトログラム＋オートエンコーダ（公式ベースライン）。再構成誤差を異常スコアにする。日本語解説は<a href="https://qiita.com/daisukelab/items/b106c567cf8927a5519a" target="_blank" rel="noopener">Qiita（daisukelab氏）</a>が再現手順つきで、「VAEやConv-AEはむしろ悪化した。まずシンプルなAEから」という試行錯誤の先行情報も得られる。</li>
+  <li><b>省計算の第二候補:</b> 学習済み埋め込み（OpenL3等）で特徴抽出→scikit-learnのGMM/IsolationForest。DCASE 2020でFraunhoferチームがこの構成で公式ベースラインをAUCで14.9pt上回った。少量データ路線は<a href="https://qiita.com/shinmura0/items/58cbda22d6bbf1842edd" target="_blank" rel="noopener">正常音30サンプルから作る日本語レシピ（Qiita shinmura0氏）</a>もある。</li>
+</ul>
+
+<h3>4-2. 振動診断: ISO基準と安価MEMSセンサーの守備範囲</h3>
+<ul>
+  <li><b>判定基準:</b> 回転機械の振動はISO 10816/20816系の振動速度RMS（mm/s）で4ゾーン判定。15kW以下の小型機（旧Class I）の目安は<b>0.71（良好）/1.8（許容）/4.5（危険域）mm/s</b>。自作モニタの警報閾値の初期値に流用できる（家庭用室外機への適用は独自の割り切りである点は9章に明示）。</li>
+  <li><b>周波数の見方:</b> アンバランス=回転1次(1X)、ミスアライメント=2X、ガタ=多数の高調波、ベアリング欠陥=1kHz超の共振帯域（エンベロープ解析が有効。速度スペクトルより2〜4週早く兆候が出るとされる）。</li>
+  <li><b>センサーの現実:</b> 定番MPU6050/ADXL345は実効サンプリングが低い転送方式だと約350Hzまで落ちる（I2Cポーリング）。ADXL345はSPI+FIFOで3.2kHzまで可能。<b>ISO帯域（10〜1000Hz）の監視は数百円センサーで成立するが、ベアリング高周波診断は高帯域センサーの領域</b>——村田製作所が20kHz対応品を量産開始した理由がここにある。ラボはまず「1X/2X＋RMSトレンド」で十分。</li>
+</ul>
+
+<h3>4-3. 電流・電力による診断</h3>
+<ul>
+  <li>非侵襲CTクランプ（SCT-013系）＋ADC（ADS1115）でエアコンの消費電力・起動波形を記録する日本語実装例が複数ある（<a href="https://qiita.com/maeda01/items/0bf66aa188daf88f2d60" target="_blank" rel="noopener">Qiita実測記事</a>ほか）。圧縮機ON/OFFサイクル・デフロスト・能力低下は電力波形に素直に出る。</li>
+  <li><b>MCSA（モーター電流シグネチャ解析）の注意:</b> 家庭用エアコンはほぼ全てインバーター機で、スイッチング高調波が故障サイドバンドを覆い隠すため教科書的MCSAは適用困難。<b>「起動プロファイル・脈動・実効値トレンドの異常検知」に割り切るのが正解</b>。</li>
+  <li>工作ゼロの入口: 電力計測付きスマートプラグ（SwitchBotプラグミニ等）はAPIで瞬時電力を取得可能。Bルート（スマートメーター）接続のNature Remo E liteなら配線リスクゼロで家全体+エアコン起動シグネチャが取れる。</li>
+</ul>
+
+<h3>4-4. 冷凍サイクル簡易診断（温度センサーだけでどこまで見えるか）</h3>
+<ul>
+  <li><b>吸込/吹出温度差（ΔT）:</b> 冷房で10〜15分運転後、正常なら吸込より10〜15℃低い風が出る（目安10℃以上）。不足ならフィルター目詰まり・熱交換器汚れ・冷媒漏れ等を疑う——現場の定番点検であり、<b>温度センサー2本で毎日自動化できる</b>。</li>
+  <li><b>過熱度・過冷却度:</b> 法定定期点検の計測項目（ダイキン公式コラムで確認）。圧力計なしでも配管表面温度（液管/ガス管/蒸発器入口出口）を貼れば「代理指標」の傾向監視は可能。冷媒不足時は蒸発圧力低下→過熱度増大→吐出温度上昇という教科書的挙動がある。</li>
+  <li><b>フィルター目詰まり:</b> 本流は差圧監視だが、定番差圧センサーOmron D6F-PHは<b>生産終了</b>（Digi-Keyで生産中止表示を確認）、現行のSensirion SDP810はユニット1万円と高い。<b>代替3点（ファン電流・ΔT変化・送風音変化）で「フィルターを意図的に半分覆う」可逆実験</b>から入るのがコスト最適。</li>
+</ul>
+
+<h3>4-5. DIY・個人実装の先行事例（再現手順つき）</h3>
+<div class="tw"><table>
+  <tr><th>事例</th><th>構成</th><th>要点</th></tr>
+  <tr><td><a href="https://soracom.jp/recipes_index/23369/" target="_blank" rel="noopener">SORACOM公式レシピ「モーターの音からAIで異常検知」</a></td><td>Spresense＋マイク、部品代約2万円</td><td>正常音70個で成立する完全な日本語手順書。構成（正常音→スペクトル→AE→再構成誤差）はPC＋USBマイクで低コスト模倣可</td></tr>
+  <tr><td><a href="https://docs.edgeimpulse.com/docs/tutorials/end-to-end-tutorials/time-series/continuous-motion-recognition" target="_blank" rel="noopener">Edge Impulse公式: 振動＋異常検知</a></td><td>加速度センサー（スマホでも可）</td><td>Spectral Analysis＋K-means/GMM異常検知。ブラウザ完結・コーディングほぼ不要。ファン監視の公開プロジェクトあり</td></tr>
+  <tr><td><a href="https://docs.edgeimpulse.com/projects/expert-network/brushless-dc-motor-anomaly-detection" target="_blank" rel="noopener">Edge Impulse Expert: モーター電力波形だけで異常検知</a></td><td>Raspberry Pi Pico＋電力データ</td><td>マイクも加速度計も使わず消費電力のみでK-means異常検知。CT電流路線の実証例</td></tr>
+  <tr><td><a href="https://www.digikey.com/en/maker/projects/edge-ai-anomaly-detection-part-1-data-collection/7bb112f76ef644edaedc5e08dba5faae" target="_blank" rel="noopener">DigiKey「Edge AI Anomaly Detection」4部作</a></td><td>ESP32＋3軸加速度計で天井ファン監視</td><td>データ収集→特徴抽出→学習→エッジ展開の全工程を自前コードで解説（Edge Impulse非依存）。室外機に横展開可</td></tr>
+  <tr><td><a href="https://learn.adafruit.com/ai-freezer-monitor" target="_blank" rel="noopener">Adafruit「AI Freezer Monitor」</a></td><td>ESP32＋熱電対</td><td>冷却機器の温度異常をAEで早期警告。<b>学習に約30日分のデータ収集が必要と明記</b>＝データ収集期間の現実的な目安</td></tr>
+  <tr><td><a href="https://wiki.seeedstudio.com/non_invasive_ct_energy_consumption/" target="_blank" rel="noopener">ESPHome＋CTクランプの電力監視（Seeed公式Wiki）</a></td><td>ESP32＋SCT-013系CT</td><td>Home Assistant定番構成。「CTは片線のみに装着（往復2線を挟むと相殺）」等の安全注意も明記</td></tr>
+  <tr><td><a href="https://github.com/psmgeelen/thermalplant" target="_blank" rel="noopener">GitHub thermalplant</a></td><td>Pi 5＋熱電対×2＋RPM＋マイク＋ADC</td><td>温度×回転数×音×電圧のマルチモーダル収集＋TimescaleDB＋Grafanaの「予知保全データ基盤」設計例</td></tr>
+</table></div>
+
+<h3>4-6. ソフトウェア・クラウドの2026年8月時点の現実 <span class="badge b-ok">主要項目確認済</span></h3>
+<ul>
+  <li><b>Edge Impulse:</b> 2025年3月にQualcommが買収発表後、2025年5月に旧Pro機能まで無料化した「Developer Plan」に一本化（GPU学習・最新モデル込み、クレジットカード不要）。<b>音・振動の異常検知を無料で作れる現役の本命</b>（<a href="https://www.edgeimpulse.com/blog/introducing-the-developer-plan/" target="_blank" rel="noopener">公式ブログ</a>）。</li>
+  <li><b>LiteRT（旧TensorFlow Lite）:</b> 改名のみで.tfliteモデルはそのまま動く。過去のTFLite情報・書籍が流用可能。</li>
+  <li><b>ローカル完結スタック（月額0円）:</b> Mosquitto（MQTT）＋Node-RED/Home Assistant＋InfluxDB＋Grafana OSS＋scikit-learn/PyOD。<b>注意: InfluxDB 3 Core（OSS）はクエリ72時間制限があり長期トレンドに不向き</b>。InfluxDB 2.x OSSか、家庭・非商用向け「3 Enterprise at-homeライセンス」を使う。</li>
+  <li><b>クラウド可視化の現状:</b> Ambientは終了ではなく2026年7〜8月に不正アクセスで約16日間停止→復旧済み（無料8ch。一次データはローカルに持ち「見せる用の複製先」と割り切るのが安全）。Machinist（IIJ）は2023年12月に終了済み。ThingSpeak無料枠は年300万メッセージ・4ch・非商用限定。Azure Anomaly Detectorは2026年10月退役、Google Cloud IoT Coreは終了済み、AWSの新規アカウントは2025年7月から$200クレジット制——<b>「特定クラウドの異常検知APIに依存しない」ローカル自作方針が2026年の正解</b>。</li>
+  <li><b>Claude API:</b> Haiku 4.5（$1/$5 per MTok）で「日次の異常スコア＋統計値→日本語点検レポート」を1日5回生成しても<b>月200円前後</b>（1ドル150円換算の概算）。有料化の分岐点は実質ここだけ。</li>
+</ul>
+</section>
+<section id="plan">
+<h2>5. 提案編: ラボ構成と購入リスト（型番・参考価格）</h2>
+
+<h3>5-1. 構成方針（調査結果からの帰結）</h3>
+<ol>
+  <li><b>中枢は手持ちのWindows PC。</b>収集サーバー・DB・可視化・AI学習をすべてPC上のDocker＋Pythonで行い、ラズパイ高騰の影響を受けない。センサーノードだけを安価なESP32系で機器に貼る。</li>
+  <li><b>測定対象は「外側から非侵襲」のみ。</b>冷媒回路・分電盤・機器内部には一切触れない（9章の安全原則）。商用サービスの監視項目（温度・電流・振動・音・画像）は全て外側から近似できる。</li>
+  <li><b>被験機は3台構成。</b>①自宅エアコン（本命・ただし冷房データは季節依存）、②扇風機やサーキュレーター（通年動かせて疑似異常を安全に作れる練習機）、③冷蔵庫（圧縮機を持ち通年運転する「小さな冷凍サイクル」）。季節リスクを②③で回避する。</li>
+  <li><b>無線を使う機器は技適取得済みの国内正規流通品のみ。</b>スイッチサイエンス・秋月電子・KSY・マルツの正規品は商品ページで技適表示を確認済み。Amazonの格安互換ボードには技適なし品が混在する（9章）。</li>
+</ol>
+
+<h3>5-2. フェーズ1 購入リスト（スターターキット: 合計 約9,300〜10,300円＋送料）</h3>
+<p>室外機ノード（振動・音）と室内機ノード（温度差）の2ノード構成。全て2026-08-28閲覧時点の税込参考価格。</p>
+<div class="tw"><table>
+  <tr><th>#</th><th>品名 / 役割</th><th>型番</th><th class="num">参考価格</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+  <tr><td>1</td><td><b>室外機ノード本体</b>（MEMSマイク＋6軸IMU＋画面＋Wi-Fi一体。貼るだけで振動＋騒音ロガーになる）</td><td>M5StickS3（M5STACK-K150）</td><td class="num">4,290円</td><td><a href="https://www.switch-science.com/products/10921" target="_blank" rel="noopener">スイッチサイエンス</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>2026年1月発売の現行品・在庫100+。旧M5StickC Plus2（4,180円）は最終生産終了のため新規は本機。技適は筐体表示</td></tr>
+  <tr><td>2</td><td><b>室内機ノード本体</b>（温度センサー集約用マイコン）</td><td>Raspberry Pi Pico 2 W</td><td class="num">1,375円</td><td><a href="https://akizukidenshi.com/catalog/g/g130330/" target="_blank" rel="noopener">秋月電子</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>在庫1,500個超・値上げ対象外。工事設計認証020-240399。はんだ付け回避ならピンヘッダ実装済のPico 2 WH（1,710円<span class="badge b-mid">検索結果</span>）</td></tr>
+  <tr><td>3</td><td><b>防水温度プローブ×4本</b>（吸込・吹出・配管2点。1-Wireで多点並列）</td><td>DS18B20 防水プローブ（変換基板＋4.7kΩ抵抗付セット×2）</td><td class="num">約2,000円<br>(988〜999円×2)</td><td><a href="https://www.amazon.co.jp/s?k=DS18B20+%E9%98%B2%E6%B0%B4" target="_blank" rel="noopener">Amazon.co.jp</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>偽チップ混入が知られる品目のため、届いたら氷水(0℃)・沸騰水で校正確認（7章）</td></tr>
+  <tr><td>4</td><td><b>基準温湿度センサー</b>（室内環境の基準点）</td><td>SHT31使用キット（秋月 AE-SHT31）</td><td class="num">950円</td><td><a href="https://akizukidenshi.com/catalog/g/g112125/" target="_blank" rel="noopener">秋月電子</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>在庫594。I2C接続</td></tr>
+  <tr><td>5</td><td>ブレッドボード・ジャンパー線セット</td><td>秋月 EIC-102Jセット等</td><td class="num">約750〜1,280円</td><td>秋月電子 / Amazon</td><td><span class="badge b-ok">実ページ確認</span></td><td>秋月でセンサーと同梱購入が送料面で得</td></tr>
+  <tr><td>6</td><td>USB電源・ケーブル（ノード給電用）</td><td>手持ちのUSB充電器×2＋USBケーブル</td><td class="num">0円〜</td><td>手持ち流用</td><td>—</td><td>屋外側は防滴のため軒下・カバー内配置（9章）</td></tr>
+</table></div>
+<p class="small">合計目安: 約9,400〜10,000円。M5StickS3が振動・音・表示・通信を1台で担うため、単品センサーを買い集めるより安く早い。</p>
+
+<h3>5-3. フェーズ2 追加リスト（電流計測＋データ基盤: 追加 約4,200〜6,200円）</h3>
+<div class="tw"><table>
+  <tr><th>#</th><th>品名 / 役割</th><th>型番</th><th class="num">参考価格</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+  <tr><td>7</td><td><b>スマートプラグ（工作ゼロの電力ログ入口）</b></td><td>SwitchBot プラグミニ</td><td class="num">約2,000円前後</td><td>Amazon.co.jp</td><td><span class="badge b-ng">価格未確認</span></td><td>100Vコンセント接続機器のみ。APIで瞬時電力W・電流が取得できることは実機確認ブログ多数で確認済み。<b>200V専用回路のエアコンには使えない</b></td></tr>
+  <tr><td>8</td><td><b>CTクランプ電流センサー</b>（非侵襲・波形計測用）</td><td>SCT-013-030（30A/1V電圧出力型）</td><td class="num">約1,465〜1,853円</td><td><a href="https://www.amazon.co.jp/s?k=SCT-013-030" target="_blank" rel="noopener">Amazon.co.jp</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>負担抵抗内蔵でADC直結しやすい（検証済み）。<b>装着は電源プラグ周りの片線のみ・分電盤は開けない</b>（9章）</td></tr>
+  <tr><td>9</td><td><b>ADコンバータ</b>（CT読み取り用・16bit 4ch）</td><td>ADS1115モジュール</td><td class="num">868円〜（単品）</td><td>Amazon.co.jp</td><td><span class="badge b-ok">実ページ確認</span></td><td>SCT-013-000(100A)とのセット品1,899円もあり。「ADS1115刻印で中身がADS1015(12bit)」の偽物報告が海外で知られる（未検証）</td></tr>
+  <tr><td>10</td><td>電源セパレーター（片線分離ケーブル。CTを安全に挟むため）</td><td>ワットチェッカー用分岐ケーブル等</td><td class="num">約1,000〜1,500円</td><td>Amazon.co.jp</td><td><span class="badge b-ng">価格未確認</span></td><td>CTは往復2線を同時に挟むと磁界相殺でゼロになるため片線分離が必要。自作せず既製品を使う</td></tr>
+  <tr><td>—</td><td>データ基盤（MQTT/DB/可視化/AI）</td><td>Mosquitto＋Node-RED＋InfluxDB 2.x＋Grafana OSS＋Python</td><td class="num">0円</td><td>手持ちPCにDocker導入</td><td><span class="badge b-ok">無料条件確認</span></td><td>7章 Step4に構築手順</td></tr>
+</table></div>
+
+<h3>5-4. フェーズ3 拡張候補（任意・品目ごとに選択）</h3>
+<div class="tw"><table>
+  <tr><th>品名 / 実験テーマ</th><th>型番</th><th class="num">参考価格</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+  <tr><td>赤外線アレイ（熱交換器・圧縮機の温度分布、霜付き検知）</td><td>AMG8833（秋月 AE-AMG8833-BO、8×8）</td><td class="num">3,980円</td><td><a href="https://akizukidenshi.com/catalog/g/g116737/" target="_blank" rel="noopener">秋月電子</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>この品目は秋月が国内最安水準（スイッチサイエンス4,950円）。高解像度が要るならMLX90640互換 6,857円〜<span class="badge b-mid">一覧価格</span></td></tr>
+  <tr><td>カメラ（フィルター汚れ・ドレン・メーターの画像点検＝Kireiウォッチ/LiLz Gaugeの縮小再現）</td><td>Raspberry Pi Camera Module 3 ほか</td><td class="num">5,940円</td><td><a href="https://akizukidenshi.com/catalog/g/g130078/" target="_blank" rel="noopener">秋月電子</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>Piカメラは要Pi本体。スマホ定点撮影＋Claude APIの画像読み取りなら追加ハード0円で原理検証できる</td></tr>
+  <tr><td>音声ML一体機の上位機（教師データ収集〜エッジ推論まで1台）</td><td>M5Stack CoreS3 SE / CoreS3</td><td class="num">7,150円 / 10,989円</td><td><a href="https://www.switch-science.com/products/8960" target="_blank" rel="noopener">スイッチサイエンス</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>CoreS3はデュアルマイク＋カメラ＋IMU内蔵（検証済み）</td></tr>
+  <tr><td>常時稼働サーバー化（PCを24時間つけたくない場合）</td><td>Raspberry Pi 4 Model B 3GB / Pi 5 4GB</td><td class="num">17,820円 / 22,330円</td><td><a href="https://www.switch-science.com/products/11130" target="_blank" rel="noopener">スイッチサイエンス</a> / <a href="https://akizukidenshi.com/catalog/g/g129325/" target="_blank" rel="noopener">秋月電子</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>Pi 4 3GBは2026年4月新設のメモリ高騰対策モデル（$83.75）。Pi 5 4GBは入荷未定が多い。<b>8GB(約3.5万円)・16GB(6.3万円)は家庭ラボには過剰</b>。別途27W電源2,750円・microSD・ケース</td></tr>
+  <tr><td>カメラAI推論の高速化（本格拡張時のみ）</td><td>Raspberry Pi AI HAT+ 13TOPS（Hailo-8L）</td><td class="num">15,840円</td><td><a href="https://www.switch-science.com/products/9998" target="_blank" rel="noopener">スイッチサイエンス</a></td><td><span class="badge b-ok">実ページ確認</span></td><td>Pi 5専用。個人ラボの初期には不要</td></tr>
+  <tr><td>日次AI診断レポート</td><td>Claude API（claude-haiku-4-5）</td><td class="num">月約160〜320円</td><td>Anthropic API</td><td><span class="badge b-ok">料金確認</span></td><td>1日5回×入力3,000tok＋出力800tokの概算（1ドル150円）。Batch APIなら半額</td></tr>
+</table></div>
+
+<h3>5-5. あえて「買わない」と判断した品目（調査に基づく見送り理由）</h3>
+<div class="tw"><table>
+  <tr><th>品目</th><th>見送り理由</th></tr>
+  <tr><td>Raspberry Pi 5 8GB/16GB（3.5万〜6.3万円）</td><td>メモリ高騰で発売時の2倍超。財団CEOは「収束したら値上げ分を戻す」と表明しており、いま買うのは高値掴み。AI処理はPCで足りる</td></tr>
+  <tr><td>Raspberry Pi Zero 2 W（3,190円）</td><td>価格は据え置きだが国内品薄（秋月は入荷待ち・スイッチサイエンスは売切＋購入制限）。役割はPico 2 W＋PCで代替可</td></tr>
+  <tr><td>差圧センサー（フィルター目詰まりの本流計測）</td><td>定番のOmron D6F-PHが生産終了（Digi-Keyで確認）、現行SDP810はユニット1万円。まず電流・ΔT・音の代替3指標で検知可能性を検証してから判断</td></tr>
+  <tr><td>冷媒ガスセンサー Figaro TGS2630</td><td>R32対応だが国内個人通販での取扱を確認できず（秋月・千石とも0件を確認、確認できたのは1店で税込5,500円のみ）。検知下限1,000ppm＝「かなり漏れた状態」の警報用であり、微小漏れの早期検知にはならない。商用と同じ「温度からの間接推定」を先に実験する</td></tr>
+  <tr><td>MPU-6050（GY-521、498円〜）</td><td>最安の振動センサーだがチップがEOL（新規設計非推奨、検証済み）。M5StickS3のIMU内蔵で当面不要。追加するならATOMS3R（3,531円・IMU内蔵）か後継ICM系</td></tr>
+  <tr><td>SORACOM SIM/LPWA</td><td>自宅はWi-Fiがあるため過剰。会社PoCで現場（Wi-Fiなし）に広げる段階の選択肢として温存（Harvest 5.5円/日等の料金は調査済み）</td></tr>
+</table></div>
+</section>
+<section id="build">
+<h2>6. 構築手順（フェーズ0〜3）</h2>
+
+<h3>Step 0. 費用0円・今日から: PCで異常音検知AIを動かす（フェーズ0）</h3>
+<p>部材を買う前に、公開データセットで「ファンの異常音検知」を体験して手法の勘所を掴む。PowerShellで以下を実行。</p>
+<pre><code># Python環境（未導入なら）
+winget install Python.Python.3.11
+
+# 作業フォルダと仮想環境
+mkdir C:\lab\sound; cd C:\lab\sound
+python -m venv venv; .\venv\Scripts\Activate.ps1
+pip install numpy librosa soundfile scikit-learn matplotlib
+
+# MIMIIデータセット(fan)をダウンロード（Zenodo record 3384388、fanは圧縮約10GB）
+# ブラウザで https://zenodo.org/record/3384388 から 6_dB_fan.zip 等を取得して展開</code></pre>
+<p>最小の異常検知スクリプト（log-melスペクトログラム特徴＋IsolationForest。正常音のみで学習し、異常音のスコアが高く出るかをAUCで確認する）:</p>
+<pre><code># anomaly_sound.py — 正常音だけで学習する教師なし異常音検知の最小例
+import glob, numpy as np, librosa
+from sklearn.ensemble import IsolationForest
+from sklearn.metrics import roc_auc_score
+
+def feat(path):                      # 10秒wav → log-mel統計特徴
+    y, sr = librosa.load(path, sr=16000)
+    m = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=64)
+    db = librosa.power_to_db(m)
+    return np.hstack([db.mean(axis=1), db.std(axis=1)])
+
+normal  = [feat(p) for p in glob.glob(r"fan\id_00\normal\*.wav")[:400]]
+abnormal= [feat(p) for p in glob.glob(r"fan\id_00\abnormal\*.wav")[:200]]
+test_n  = [feat(p) for p in glob.glob(r"fan\id_00\normal\*.wav")[400:600]]
+
+model = IsolationForest(n_estimators=300, random_state=0).fit(normal)
+scores = -model.score_samples(test_n + abnormal)          # 大きいほど異常
+labels = [0]*len(test_n) + [1]*len(abnormal)
+print("AUC =", round(roc_auc_score(labels, scores), 3))   # 0.8前後出れば成功</code></pre>
+<p class="small">より本格的にやるなら公式ベースライン（<a href="https://github.com/nttcslab/dcase2023_task2_baseline_ae" target="_blank" rel="noopener">DCASE公式AE実装</a>）へ。DCASEベースラインAEの参考AUCは0.77前後なので、上の簡易版でそれに近い値が出れば手法理解としては十分。</p>
+<p><b>並行して今日から:</b> スマホで自宅エアコン室外機の正常音を録り始める（毎日ほぼ同時刻・同位置・30秒、ファイル名は <code>20260828_2100_outdoor_normal.m4a</code> のような規約で）。1ヶ月で30サンプル＝少量データ路線（4-1章）の学習に足りる量になる。</p>
+
+<h3>Step 1. 室内機ノード: Pico 2 W＋DS18B20×4で温度差(ΔT)監視（フェーズ1）</h3>
+<p><b>配線:</b> DS18B20は1-Wireで4本並列——全プローブの赤(VCC)→3V3、黒(GND)→GND、黄(DATA)→GP22に共通接続し、DATA-VCC間に4.7kΩ（セット付属の変換基板を使えば不要）。<b>センサー配置:</b> ①室内機吸込口、②吹出口、③室外機の細管（液管）表面、④太管（ガス管）表面。配管は結束バンドで密着させ上から断熱材（配管カバーの隙間）で覆う。</p>
+<p><b>届いたら最初に校正確認:</b> 4本まとめて氷水（0℃）と沸騰水（約100℃）に入れ、表示がそれぞれ0℃/100℃付近で揃うか確認（偽チップ対策）。</p>
+<p>Pico 2 WにMicroPython（<a href="https://micropython.org/download/RPI_PICO2_W/" target="_blank" rel="noopener">公式ファーム</a>）を入れ、Thonnyで以下を <code>main.py</code> として保存:</p>
+<pre><code># Pico 2 W: DS18B20×4 を毎分計測して MQTT送信
+import time, network, machine, onewire, ds18x20, json
+from umqtt.simple import MQTTClient   # 無ければ mip.install("umqtt.simple")
+
+SSID, PW   = "自宅SSID", "パスワード"
+BROKER     = "192.168.x.x"            # PCのIPアドレス(Mosquitto)
+ROLES      = {}                        # 起動後に印字されるROM ID→役割を登録
+                                       # 例 {"28ff...01":"suction", "28ff...02":"blow",
+                                       #     "28ff...03":"liquid",  "28ff...04":"gas"}
+wlan = network.WLAN(network.STA_IF); wlan.active(True); wlan.connect(SSID, PW)
+while not wlan.isconnected(): time.sleep(1)
+
+ow  = ds18x20.DS18X20(onewire.OneWire(machine.Pin(22)))
+roms = ow.scan(); print([bytes(r).hex() for r in roms])
+
+c = MQTTClient("picow-indoor", BROKER); c.connect()
+while True:
+    ow.convert_temp(); time.sleep_ms(750)
+    data = {}
+    for r in roms:
+        rid = bytes(r).hex()
+        data[ROLES.get(rid, rid)] = round(ow.read_temp(r), 2)
+    if "suction" in data and "blow" in data:
+        data["dT"] = round(data["suction"] - data["blow"], 2)  # 冷房時の目安: 10℃以上
+    c.publish(b"lab/aircon/temp", json.dumps(data))
+    time.sleep(60)</code></pre>
+
+<h3>Step 2. 室外機ノード: M5StickS3で振動＋騒音レベル（フェーズ1）</h3>
+<ul>
+  <li><b>設置:</b> 室外機の天板または側面に強力マグネット/耐候両面テープで固定（賃貸でも可逆）。給電は防雨延長コード＋USB充電器を軒下やカバー内に。</li>
+  <li><b>ソフト:</b> UIFlow2（MicroPython）で内蔵IMUを高頻度サンプリングし、1秒窓の振動RMSと簡易FFTピーク、マイク振幅RMS（騒音の代理値）を毎分MQTT送信する。骨子は以下（UIFlow2のAPI名はバージョンで変わるため<a href="https://docs.m5stack.com/" target="_blank" rel="noopener">公式ドキュメント</a>で確認）:</li>
+</ul>
+<pre><code># M5StickS3 (UIFlow2/MicroPython) の骨子
+import M5, time, math, json
+from M5 import Imu
+from umqtt.simple import MQTTClient
+M5.begin()
+c = MQTTClient("m5-outdoor", "192.168.x.x"); c.connect()
+while True:
+    n, s = 0, 0.0
+    t0 = time.ticks_ms()
+    while time.ticks_diff(time.ticks_ms(), t0) &lt; 1000:   # 1秒間サンプリング
+        ax, ay, az = Imu.getAccel()
+        mag = math.sqrt(ax*ax + ay*ay + az*az) - 1.0      # 重力1Gを除去
+        s += mag*mag; n += 1
+    rms = math.sqrt(s/n)
+    c.publish(b"lab/aircon/vib", json.dumps({"rms_g": round(rms,5), "n": n}))
+    time.sleep(59)</code></pre>
+<p class="small">音の本格収集（波形→ML）はEdge Impulse（無料Developer Plan）にM5StickS3/スマホからアップロードする経路が最短。振動の異常検知も同様にEdge ImpulseのSpectral Analysis＋GMM異常検知ブロックがノーコードで使える（4-5章の公式チュートリアル）。</p>
+
+<h3>Step 3. 電流計測: スマートプラグ→CTクランプの2段階（フェーズ2）</h3>
+<ol>
+  <li><b>1段目（工作ゼロ）:</b> 100Vコンセント接続の機器（扇風機・冷蔵庫・100Vエアコン）はSwitchBotプラグミニを挟み、APIで瞬時電力を毎分取得。</li>
+  <li><b>2段目（波形）:</b> SCT-013-030を<b>電源セパレーター（片線分離ケーブル）の片線</b>にクランプし、ADS1115→Pico 2 W（またはATOM Lite）で読む。往復2線を同時に挟むと磁界が相殺されゼロになる。<span class="badge b-fix">重要</span> <b>分電盤は開けない。200V専用回路機はCT計測の対象外とする</b>（9章）。</li>
+  <li>取れたら見るもの: 圧縮機の起動波形（起動プロファイル）、ON/OFFサイクル周期、デフロスト、同一運転条件での消費電力のドリフト（経年・汚れ）。</li>
+</ol>
+
+<h3>Step 4. データ基盤: PCにDockerで月額0円スタック（フェーズ2）</h3>
+<pre><code># docker-compose.yml — PC上の収集・蓄積・可視化基盤（すべて無料）
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes: ["./mosquitto/config:/mosquitto/config"]
+  influxdb:
+    image: influxdb:2.7          # 3 Core(OSS)はクエリ72時間制限があるため2.xを使う
+    ports: ["8086:8086"]
+    volumes: ["./influxdb:/var/lib/influxdb2"]
+  nodered:
+    image: nodered/node-red:latest
+    ports: ["1880:1880"]
+    volumes: ["./nodered:/data"]
+  grafana:
+    image: grafana/grafana-oss:latest
+    ports: ["3000:3000"]
+    volumes: ["./grafana:/var/lib/grafana"]</code></pre>
+<ol>
+  <li><code>docker compose up -d</code> 後、InfluxDB（<code>http://localhost:8086</code>）で組織 <code>lab</code>・バケット <code>aircon</code>・APIトークンを作成。</li>
+  <li>Node-RED（<code>:1880</code>）に <code>node-red-contrib-influxdb</code> を追加し、「mqtt in（<code>lab/#</code>）→ json → influxdb out」の3ノードで書き込み完成。</li>
+  <li>Grafana（<code>:3000</code>）にInfluxDBをデータソース登録し、①ΔTと外気温、②振動RMS、③消費電力、④異常スコア（Step5）の4パネルを1画面に。<b>これで「商用サービスのダッシュボード」の縮小版が完成</b>（Daikin SiteLineやJCIの「多点計測を1画面に」の思想）。</li>
+</ol>
+
+<h3>Step 5. 異常検知: ダイキン「ハイブリッドAI」方式の縮小再現（フェーズ2〜）</h3>
+<p>1-2章で確認した設計思想——<b>正常データだけで回帰モデルを作り、予測と実測の乖離＋簡単なルールで原因を切り分ける</b>——をそのまま踏襲する。</p>
+<pre><code># hybrid_diag.py — 正常データ学習の回帰ベースライン + 乖離ルール診断（毎日1回実行）
+import pandas as pd
+from influxdb_client import InfluxDBClient
+from sklearn.ensemble import GradientBoostingRegressor
+
+# 1) InfluxDBから「運転中」の1分値を取得（外気温, 設定温度, 吹出温度, 電力, 振動RMS）
+#    ※取得部は環境に合わせて記述。df = pd.DataFrame(...)
+
+# 2) 正常期間(最初の2〜4週)で学習: 条件→吹出温度・電力を予測するモデル
+Xcols = ["outdoor_temp", "set_temp", "runtime_min"]
+m_temp = GradientBoostingRegressor().fit(df_norm[Xcols], df_norm["blow_temp"])
+m_pow  = GradientBoostingRegressor().fit(df_norm[Xcols], df_norm["power_w"])
+
+# 3) 今日のデータで乖離度(z-score)を計算
+for name, m, col in [("temp", m_temp, "blow_temp"), ("pow", m_pow, "power_w")]:
+    resid = df_today[col] - m.predict(df_today[Xcols])
+    df_today[f"dev_{name}"] = (resid - resid_norm_mean[name]) / resid_norm_std[name]
+
+# 4) 乖離のバランスから簡易ルールで原因候補を出す（ダイキン方式の個人版）
+t, p, v = df_today["dev_temp"].mean(), df_today["dev_pow"].mean(), df_today["vib_z"].mean()
+if   t &gt; 2 and p &gt; 1:  print("警告: 冷え不足+電力増 → フィルター目詰まり/熱交換器汚れ疑い")
+elif t &gt; 2 and p &lt; -1: print("警告: 冷え不足+電力減 → 冷媒量低下の傾向疑い")
+elif v &gt; 3:            print("警告: 振動増大 → ファン・圧縮機の機械系点検推奨")
+else:                  print("正常範囲")</code></pre>
+<p class="small">ルールの閾値・切り分けは実測しながら育てる（最初は仮置きでよい）。音の異常検知はStep 0のパイプラインに実機録音を流し込み、日次の異常スコアを同じダッシュボードに載せる。</p>
+
+<h3>Step 6. 疑似異常実験: 「検知できた」を安全に作る（フェーズ2〜3）</h3>
+<div class="tw"><table>
+  <tr><th>やってよい疑似異常（可逆・非破壊）</th><th>模擬する故障</th><th>期待される検知経路</th></tr>
+  <tr><td>フィルターの50%を紙で覆う（数時間で戻す）</td><td>フィルター目詰まり</td><td>ΔT低下・消費電力変化・送風音変化</td></tr>
+  <tr><td>吸込口の一部を段ボールでマスク</td><td>吸込阻害・熱交換器汚れ</td><td>ΔT低下・運転時間の伸び</td></tr>
+  <tr><td>風量を最小に固定して運転</td><td>送風能力低下</td><td>ΔT・電力・音の同時変化</td></tr>
+  <tr><td>扇風機の羽根にテープ1片（バランス崩し・すぐ剥がす）</td><td>ファンアンバランス</td><td>振動1X成分・RMS増大（エアコンでは行わない）</td></tr>
+  <tr><td>室外機の吹出前に一時的に板を置く（短時間）</td><td>ショートサーキット・放熱阻害</td><td>電力増・配管温度変化</td></tr>
+</table></div>
+<div class="danger"><b>禁止リスト:</b> 冷媒回路・サービスポートに触れる行為全般／エアコンのファンへの加重・異物挿入／筐体分解／分電盤内の作業。理由と法的整理は9章。</div>
+
+<h3>Step 7. Claude APIで日次診断レポート（フェーズ3・任意）</h3>
+<pre><code># daily_report.py — 集計値だけを渡して日本語の点検レポートを自動生成（月200円前後）
+import anthropic
+client = anthropic.Anthropic()  # 環境変数 ANTHROPIC_API_KEY
+summary = f"""本日のエアコン監視データ要約:
+- 吸込/吹出温度差ΔT: 平均{dT_mean}℃(前週比{dT_diff:+.1f}℃) - 消費電力: 平均{pw}W
+- 振動RMS: {vib}g(平常{vib_base}g) - 音響異常スコア: {snd} - 稼働{run_h}時間"""
+msg = client.messages.create(
+    model="claude-haiku-4-5-20251001", max_tokens=800,
+    messages=[{"role": "user", "content":
+        "あなたは空調保守の点検員です。以下の監視データから日次点検レポートを日本語で作成し、"
+        "所見・注意点・推奨アクションを簡潔に書いてください。\n" + summary}])
+print(msg.content[0].text)   # → メール/Teams送信やMarkdown保存へ</code></pre>
+<p class="small">生データ（音声波形など）は送らず、ラボ側で集計した特徴量だけを送るのがコスト・プライバシー両面の定石。これはBrainBox AIの生成AIアシスタント「ARIA」やMODE「BizStack Assistant」の個人版に相当し、Copilot Studio資産（Teams通知・エージェント連携）との接続が最も活きる部分。</p>
+</section>
+<section id="value">
+<h2>7. 実験テーマ×ビジネス価値の対応表</h2>
+<p>「無意味な工作にしない」ための中核。各実験テーマは、調査で確認した商用サービスの縮小再現になるよう選定してある。</p>
+<div class="tw"><table>
+  <tr><th>ラボの実験テーマ</th><th>同じ構造の商用サービス（調査で確認）</th><th>空調メンテ業での価値</th></tr>
+  <tr><td><b>① ΔT＋電力の常時監視→正常ベースラインからの乖離検知</b>（Step 1,3,5）</td><td>ダイキン ハイブリッドAI故障診断（2025）／エアネット／各社の冷媒漏えい常時監視（フロン法簡易点検代替）</td><td>故障の70%を占める「遠隔予知可能」領域の中核技術。法定点検の工数削減に直結する「1日1回以上の状態値計測」の実装経験</td></tr>
+  <tr><td><b>② 異常音検知</b>（Step 0,2）</td><td>Carrier×Auguryの「音響指紋」診断／スカイディスクAI異音検査／日立MIMII・DCASE（業界標準データセット）</td><td>「現地の五感が要る故障10%」（異音・振動・外観）の遠隔化。点検員のスキル差を埋めるAI聴診の入口</td></tr>
+  <tr><td><b>③ 振動RMS＋FFTトレンド</b>（Step 2）</td><td>Augury Halo（振動+温度+磁束）／村田製作所 無線振動センサ／オムロンK6CM</td><td>回転機診断の共通言語（ISO 20816のゾーン判定）を安価センサーで実践。ファン・圧縮機の機械系劣化の早期発見</td></tr>
+  <tr><td><b>④ 電流波形・起動シグネチャ</b>（Step 3）</td><td>Verdigris（8kHz電流波形AI）／Resideo Pro-IQ／Copeland Sensi Predict（住宅エアコン後付け10センサー・月額$2.09）</td><td>非侵襲・後付け・低コストの本命路線。「既設の非通信機に後付けして毎運転チェック→月次レポート」はそのまま保守商材の形</td></tr>
+  <tr><td><b>⑤ 画像点検（フィルター/ドレン/メーター）</b>（フェーズ3）</td><td>ダイキンKireiウォッチ（ドレンパン画像解析）／LiLz Gauge（メーターAI読取）</td><td>目視点検の自動化。巡回点検のリモート化はビルメン「現地に行かない化」の中核</td></tr>
+  <tr><td><b>⑥ LLM日次診断レポート</b>（Step 7）</td><td>BrainBox AI「ARIA」（生成AIビルアシスタント）／MODE BizStack Assistant</td><td>センサーデータ×生成AIの接点。Copilot Studio・M365資産と直結し、社内で最もデモ映えする差別化領域</td></tr>
+  <tr><td><b>⑦ 予測先回り制御</b>（発展・任意）</td><td>Trane BrainBox AI（本体買収の中核技術）／新菱冷熱S-pAilot（負荷予測→最適運転計画）</td><td>保全系と対をなす省エネ系。気象データ×室温予測でプレクーリング比較実験が可能</td></tr>
+</table></div>
+<div class="note"><b>実験の出口（記録の型）:</b> ①アラートで事前に気づけた回数 vs 見逃し回数（Honeywellの「リアクティブ作業指示90%削減」と同型のKPI）、②通知精度による「見に行かなくて済んだ回数」（ビルメンのKPI）、③疑似異常の検知率——の3つを記録しておくと、そのまま社内提案の一次データになる。異常時に人間の観察メモをデータに紐づける習慣（ダイキン×JDSCの「入電情報×運転データ」の個人版）も最初から。</div>
+</section>
+
+<section id="safety">
+<h2>8. 安全・法令・運用ルール（必読）</h2>
+<div class="danger"><b>大原則: このラボは「機器の外側から測る」実験である。</b>冷媒回路・電気回路・機器内部には一切手を入れない。計測は配管表面温度・吸込/吹出温度・電流（プラグ周りの非侵襲CT）・振動（筐体貼付）・音・画像のみ。</div>
+<h3>8-1. 冷媒回路 <span class="badge b-ok">法令根拠確認済</span></h3>
+<ul>
+  <li>家庭用ルームエアコンはフロン排出抑制法の第一種特定製品の<b>対象外</b>（<a href="https://www.env.go.jp/earth/furon/faq/index.html" target="_blank" rel="noopener">環境省FAQ</a>）で、廃棄時は家電リサイクル法の枠組み。ただし同法の趣旨（みだりな放出禁止）は当然尊重する。</li>
+  <li>ポンプダウン失敗による空気混入でコンプレッサーが破裂した事故を<a href="https://www.nite.go.jp/jiko/chuikanki/poster/kaden/2022063001.html" target="_blank" rel="noopener">NITEが注意喚起</a>している。<b>実験ではサービスポートに触れない・冷媒回路を開けない</b>を絶対条件とする（本業で扱える技能があっても、自宅実験の範囲からは除外する）。</li>
+</ul>
+<h3>8-2. 電気 <span class="badge b-ok">法令根拠確認済</span></h3>
+<ul>
+  <li>分電盤内のブレーカー・母線に触れる作業は電気工事に該当し<b>第二種電気工事士が必要</b>（<a href="https://www.kdh.or.jp/safe/document/advice/02/37.html" target="_blank" rel="noopener">関東電気保安協会</a>）。CTクランプ自体は絶縁被覆の上から挟む非侵襲計測だが、盤カバーを開ける行為は有資格作業との線上にありグレーのため、<b>本ラボでは分電盤を開けない</b>。</li>
+  <li>無資格者の電力計測の第一選択は、①スマートプラグ（SwitchBot等）、②Bルート（Nature Remo E lite等・スマートメーター経由で配線ゼロ）、③電源セパレーターの片線へのCTクランプ、の3つに限定。<b>200V専用回路のエアコンはCT計測の対象外</b>とする。</li>
+  <li>自作回路の無人常時通電は火災リスクを伴う。USB給電（5V）系に限定し、AC直結系ユニット（M5StackのAC Measure等）は使わない。難燃ケース・埃対策・定期目視を運用ルールに。</li>
+</ul>
+<h3>8-3. 電波法（技適） <span class="badge b-ok">根拠確認済</span></h3>
+<ul>
+  <li>技適マークのない無線機の使用は電波法違反になり得る（<a href="https://lang-ship.com/blog/work/mic-2020-04/" target="_blank" rel="noopener">解説</a>）。<b>技適番号が不正な偽ESP32ボードの実在も報告されている</b>。Wi-Fi/BLEを使うボードは正規流通品（スイッチサイエンス・秋月・KSY・マルツ）を買う——5章のリストはこの基準で選定済み。Amazonで買う場合はモジュール上の技適番号を<a href="https://www.tele.soumu.go.jp/giteki/SearchServlet?pageID=js01" target="_blank" rel="noopener">総務省DB</a>で確認する。センサー単体（無線なし）は技適対象外なので互換品でよい。</li>
+</ul>
+<h3>8-4. 住環境・プライバシー・ネットワーク</h3>
+<ul>
+  <li><b>賃貸・集合住宅:</b> 壁・盤の改造はせず、マグネット・結束バンド・面ファスナー等の可逆固定のみ。ベランダは共用部扱いの場合があるため恒久固定物を置かない。屋外機器は防滴（軒下・タッパーケース＋ケーブルグランド等）。</li>
+  <li><b>録音:</b> マイク常時収録には生活音・会話が混入し得る。収録は屋外の室外機近傍に限定し、保存は特徴量（スペクトル統計）中心・生波形は短時間のみ、家族に説明して同意を得る。クラウドへは特徴量のみ送る。</li>
+  <li><b>ネットワーク:</b> 自作IoTノードはゲストSSID等でセグメント分離し、MQTTは自宅LAN内に限定（ポート開放しない）。外から見たい場合はGrafana Cloud無料枠へのリモートライト等「外向きの複製」で対応。</li>
+  <li><b>電気代:</b> 実験のための追加運転は目安単価31円/kWh前後で試算して記録（例: 消費電力500Wの冷房を実験目的で1日2時間追加運転→月約930円）。ノード側(5V数W)は月数十円程度。</li>
+</ul>
+<h3>8-5. 家庭用実験の射程（できること/できないこと）</h3>
+<div class="tw"><table>
+  <tr><th>自宅ラボで検証できること</th><th>できないこと（業務用固有）</th><th>補い方</th></tr>
+  <tr><td>音・振動・電流・温度差による異常検知の手法一式／データ基盤・ダッシュボード構築／疑似異常の検知率検証／LLMレポート生成</td><td>三相電源・ベルト駆動AHUのベルト摩耗／業務用天カセのドレンポンプ詰まり／チラー・冷却塔系の故障モード／実際の経年故障データ</td><td>手法・基盤・運用ノウハウは完全に転用可能。業務用固有部位は公開データセット（MIMII等は実際の産業機械音）と、将来の会社PoC（実機）で埋める。この射程の明示自体が提案の誠実さになる</td></tr>
+</table></div>
+</section>
+
+<section id="roadmap">
+<h2>9. 季節性を考慮したロードマップ</h2>
+<div class="warn"><b>季節の制約:</b> 8月末開始のため、冷房の実データ収集は9月中の残り数週間が勝負。10月以降は送風・暖房データに切り替わる（暖房もΔT・電力・振動の監視自体は成立）。<b>通年運転の冷蔵庫と、いつでも動かせる扇風機を並行被験機にすることで季節依存を回避する</b>。正常状態は季節でドリフトするため、モデルは「直近2〜4週の正常データで作り直す」運用を前提に。</div>
+<div class="tw"><table>
+  <tr><th>時期</th><th>マイルストーン</th><th>費用</th></tr>
+  <tr><td>Week 1（9月上旬）</td><td>フェーズ0: MIMII fanでAUC 0.8前後を再現。スマホ録音開始。フェーズ1部材を発注</td><td>0円</td></tr>
+  <tr><td>Week 2〜3</td><td>フェーズ1: 2ノード稼働開始（ΔT・配管温度・振動・騒音の毎分ロギング）。冷房シーズン中のΔTベースラインを確保</td><td>約1万円</td></tr>
+  <tr><td>Week 3〜4</td><td>フェーズ2: 電流計測＋Docker基盤＋Grafanaダッシュボード完成。疑似異常実験①（フィルター50%マスク）で検知可否を初検証</td><td>＋約5千円</td></tr>
+  <tr><td>Month 2（10月）</td><td>Step 5の回帰ベースライン診断を日次運転。扇風機で振動系の疑似異常実験。Edge Impulseで音・振動モデル作成</td><td>0円</td></tr>
+  <tr><td>Month 3（11月）</td><td>暖房データへの切替検証（季節ドリフトの実体験）。Claude API日次レポート開始。KPI集計（検知率・見逃し・「見に行かなくて済んだ回数」）</td><td>月200円前後</td></tr>
+  <tr><td>Month 4〜（12月〜）</td><td>成果の棚卸し→必要ならフェーズ3拡張（熱画像・カメラ）。1シーズン分のデータと運用実績を持って社内展開の検討材料に</td><td>選択制</td></tr>
+</table></div>
+</section>
+
+<section id="unverified">
+<h2>10. 未確認事項・訂正一覧</h2>
+<h3>10-1. 検証で見つかった誤り（訂正済み） <span class="badge b-fix">1件</span></h3>
+<ul>
+  <li><b>ダイキン アシスネットの料金条件:</b> 当初「年7,200円/台（工事費・通信費<b>別</b>）」と整理したが、<a href="https://www.daikin.co.jp/press/2018/20180926" target="_blank" rel="noopener">一次資料</a>の価格欄は「<b>工事費・通信費込み</b>、税別」。本書は訂正済み。ほか検証27クレーム（ハードウェア型番・価格13件、メーカー動向・技術14件）はすべて一次資料・実ページで確認一致（confirmed）。</li>
+</ul>
+<h3>10-2. 主な未確認事項（断定を避けた箇所）</h3>
+<ul>
+  <li><b>価格関連:</b> Amazon.co.jpの表示価格はタイムセール・出品者変動で数日単位で変わるため、記載額はすべて2026-08-28閲覧時点の一覧表示価格。SwitchBotプラグミニ・電源セパレーター・Nature Remo E liteの現在価格は未確認。KSY・マルツの現在価格はサイト構造上取得できず未確認（KSYは購入前にサイトで直接確認を推奨）。microSDの市場相場はNAND高騰で急変中。</li>
+  <li><b>真贋リスク（既知情報・今回未検証）:</b> DS18B20防水プローブの偽チップ、ADS1115刻印のADS1015偽物、MH-Z19系のリマーク品——いずれも安価互換品で知られる問題。届いたら校正確認（7章）で自衛する。</li>
+  <li><b>サービス関連:</b> エアネット・exiida・MELく〜るLINK等の具体価格（全社個別見積りで非公表）。Sensi Predictの日本提供有無。Carrier×Augury提携の日本での提供範囲。BrainBox AI(Trane)の日本展開。スカイディスク異音検査の現行提供形態。</li>
+  <li><b>効果数値の性格:</b> DOE引用の「故障70-75%削減」等はCarrier発表資料経由でDOE一次資料は未確認。BrainBox AI「25%/40%」、75F「41.8%」、Turntide「64%」等はベンダー・顧客公表値で第三者検証は未確認。ダイキン「70%/80%」はJEITA講演資料（一次資料）で原文確認済み。</li>
+  <li><b>技術関連:</b> DCASE公式ベースラインのCPUのみでの学習所要時間は実測未確認（モデルは小規模でCPU可能と推測）。家庭用室外機へのISO旧Class I基準（0.71/1.8/4.5mm/s）の適用は独自の割り切り（公的根拠なし・実務上の目安として使用）。家庭用インバーター機の起動電流プロファイルが故障診断にどこまで使えるかの定量的根拠は今回確認できず——これ自体がラボの検証テーマになる。</li>
+  <li><b>ソフト関連:</b> LiteRTのPython用pipパッケージ名、InfluxDB 3 Enterprise家庭用無料ライセンスの最新条件、Grafana Cloud Free制限値の公式最終確認、AWS新Free Tier（$200クレジット制）でのIoT Core無料枠の扱い。円換算は1ドル150円の概算。ThingSpeak無料枠の「非商用」の範囲（個人実験は問題ないと考えられるが、会社PoC転用時は要ライセンス確認）。</li>
+</ul>
+</section>
+
+<section id="sources">
+<h2>11. 主要出典</h2>
+<p class="small">本文中の各リンクが一次出典。ここでは特に重要度の高いものを再掲する（すべて新しいタブで開く）。</p>
+<ul class="small">
+  <li>ダイキン: <a href="https://home.jeita.or.jp/page_file/20200625153457_SqWculLjgK.pdf" target="_blank" rel="noopener">JEITA 2019講演資料（エアネットの構成・故障内訳70/10/20%）</a> ／ <a href="https://www.daikin.co.jp/tic/topics/feature/2026/20260126" target="_blank" rel="noopener">ハイブリッドAI故障診断 技術記事</a> ／ <a href="https://www.daikin.co.jp/press/2022/20220926" target="_blank" rel="noopener">エアネット刷新（2022）</a> ／ <a href="https://www.daikin.co.jp/press/2022/20220829" target="_blank" rel="noopener">冷媒漏えい常時監視（2022）</a> ／ <a href="https://www.daikin.co.jp/press/2021/20210519" target="_blank" rel="noopener">DK-CONNECT（2021）</a> ／ <a href="https://www.daikin.co.jp/press/2018/20180926" target="_blank" rel="noopener">アシスネット（2018）</a> ／ <a href="https://www.daikin.co.jp/press/2019/20190910" target="_blank" rel="noopener">Kireiウォッチ（2019）</a></li>
+  <li>国内他社: <a href="https://www.mitsubishielectric.co.jp/ldg/ja/air/guide/solution/melcool/index.html" target="_blank" rel="noopener">三菱電機 MELく〜るLINK</a> ／ <a href="https://www.hitachi-gls.co.jp/products/exiida/monitoring/" target="_blank" rel="noopener">日立 exiida</a> ／ <a href="https://news.panasonic.com/jp/press/jn230308-2" target="_blank" rel="noopener">パナソニック HVAC CLOUD/datanavi</a> ／ <a href="https://www.toshiba-carrier.co.jp/news/press/250423/" target="_blank" rel="noopener">日本キヤリア Abound HVAC Performance</a> ／ <a href="https://www.meti.go.jp/shingikai/sankoshin/seizo_sangyo/kagaku_busshitsu/flon_taisaku/pdf/017_07_00.pdf" target="_blank" rel="noopener">経産省 フロン法常時監視の審議資料</a></li>
+  <li>海外: <a href="https://hvacinsider.com/carrier-launches-abound-predictive-insights-to-reduce-downtime-and-extend-life-of-building-equipment/" target="_blank" rel="noopener">Carrier Abound Predictive Insights（DOE数値引用）</a> ／ <a href="https://investors.tranetechnologies.com/news-and-events/news-releases/news-release-details/2025/Trane-Technologies-Completes-Acquisition-of-BrainBox-AI/default.aspx" target="_blank" rel="noopener">Trane×BrainBox AI買収完了</a> ／ <a href="https://sensi.copeland.com/en-us/products/sensi-predict" target="_blank" rel="noopener">Copeland Sensi Predict</a> ／ <a href="https://www.globenewswire.com/news-release/2026/05/07/3289812/0/en/Fluke-Survey-Finds-Predictive-Maintenance-Adoption-Doubles-as-Manufacturers-Boost-Digital-Investment.html" target="_blank" rel="noopener">Fluke調査2026（採用率9→18%）</a></li>
+  <li>技術・データ: <a href="https://github.com/MIMII-hitachi/mimii_baseline/" target="_blank" rel="noopener">MIMII公式ベースライン</a> ／ <a href="https://zenodo.org/records/19336329" target="_blank" rel="noopener">DCASE 2026 Task 2 開発データ</a> ／ <a href="https://docs.edgeimpulse.com/studio/projects/learning-blocks/blocks/anomaly-detection-gmm" target="_blank" rel="noopener">Edge Impulse 異常検知(GMM)</a> ／ <a href="https://soracom.jp/recipes_index/23369/" target="_blank" rel="noopener">SORACOM 異常音検知レシピ</a> ／ <a href="https://iot-usecase.com/meiko/" target="_blank" rel="noopener">名光機器事例（ソラコム）</a></li>
+  <li>部材価格: <a href="https://akizukidenshi.com/" target="_blank" rel="noopener">秋月電子通商</a> ／ <a href="https://www.switch-science.com/" target="_blank" rel="noopener">スイッチサイエンス</a> ／ <a href="https://www.raspberrypi.com/news/a-new-3gb-raspberry-pi-4-for-83-75-and-more-memory-driven-price-increases/" target="_blank" rel="noopener">Raspberry Pi公式 値上げ発表（2026年4月）</a></li>
+  <li>安全・法令: <a href="https://www.kdh.or.jp/safe/document/advice/02/37.html" target="_blank" rel="noopener">関東電気保安協会（電気工事士の要否）</a> ／ <a href="https://www.nite.go.jp/jiko/chuikanki/poster/kaden/2022063001.html" target="_blank" rel="noopener">NITE（ポンプダウン事故注意喚起）</a> ／ <a href="https://www.env.go.jp/earth/furon/faq/index.html" target="_blank" rel="noopener">環境省 フロン排出抑制法FAQ</a> ／ <a href="https://lang-ship.com/blog/work/mic-2020-04/" target="_blank" rel="noopener">技適と電波法の解説</a></li>
+</ul>
+</section>
+
+</main>
+<footer>
+  <p>本書は個人の実験ラボ立ち上げのための調査・提案資料。価格はすべて2026-08-28閲覧時点の参考値であり、購入時に各販売店で最新価格・在庫・技適表示を確認すること。未確認事項は11章に明示。外部リンクは新しいタブで開く。</p>
+</footer>
+</body>
+</html>
